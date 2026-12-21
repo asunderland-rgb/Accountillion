@@ -1,8 +1,13 @@
 /* AI judge for the public site (Cloudflare Pages Function, served at /api/judge).
    The browser sends only the prompt number and the typed answer. This server builds the grading prompt itself,
    asks Google Gemini with the site's key, and saves every ruling so each answer always scores the same for everyone.
-   Settings (Cloudflare dashboard, Settings > Variables and Secrets, plus a KV binding):
-     GEMINI_API_KEY  secret, required
+   The AI can be either of these (if both are set up, Gemini is used):
+     Cloudflare Workers AI: add a Workers AI binding named AI. No other account or key needed.
+     Google Gemini: add the secret GEMINI_API_KEY.
+   Settings (Cloudflare dashboard, Settings > Variables and Secrets / Bindings):
+     AI              Workers AI binding
+     WORKERS_AI_MODEL optional, default @cf/meta/llama-3.3-70b-instruct-fp8-fast
+     GEMINI_API_KEY  secret, for Gemini
      GEMINI_MODEL    optional, default gemini-flash-latest
      RULINGS         KV namespace binding: shared ruling cache and rate limits (strongly recommended)
      PER_IP_HOURLY   optional, AI rulings one visitor can trigger per hour (default 40)
@@ -43,7 +48,7 @@ export async function onRequestPost({ request, env }) {
 
   /* 1. Someone already got a ruling on this answer: reuse it. */
   if (kv) { const hit = await kv.get(key, 'json'); if (hit) return json({ ...hit, cached: true }); }
-  if (!env.GEMINI_API_KEY) return json({ error: 'not_configured' }, 503);
+  if (!env.GEMINI_API_KEY && !env.AI) return json({ error: 'not_configured' }, 503);
 
   /* 2. Limits, so one visitor or a traffic spike cannot use up the free tier. */
   if (kv) {
@@ -53,7 +58,7 @@ export async function onRequestPost({ request, env }) {
     if (await bump(kv, `day:${day}`, 172800) > (parseInt(env.DAILY_LIMIT) || 900)) return json({ error: 'daily_limit' }, 429);
   }
 
-  /* 3. Ask Gemini. */
+  /* 3. Ask the AI. */
   const ex = t => c.list.filter(e => e.tier === t).slice(0, 4).map(e => e.name).join(', ');
   const prompt = `You are the scoring partner for an accounting trivia game.
 Prompt: "${c.q}" (${c.h})
@@ -64,6 +69,22 @@ Rank how rare and expert the answer is from 1 to 5. ${RUBRIC}
 Calibration from this prompt: level 1 like ${ex(1)}; level 4 like ${ex(4)}; level 5 like ${ex(5)}.
 Answers already ranked: ${c.list.map(e => e.name).join('; ')}. If the player's answer means the same thing as one of these, put that exact name in "match".
 Reply with JSON only: {"valid":true|false,"name":"clean name of the answer","tier":1-5,"match":"exact name or null","why":"one short sentence"}`;
+  let v;
+  try { v = env.GEMINI_API_KEY ? await askGemini(env, prompt) : await askWorkersAI(env, prompt); }
+  catch (e) { return json({ error: e.code || 'ai_error' }, e.code === 'daily_limit' ? 429 : 502); }
+  const out = {
+    valid: !!v.valid, name: String(v.name || answer).slice(0, 60),
+    tier: Math.min(5, Math.max(1, parseInt(v.tier) || 1)) - 1,
+    match: v.match ? String(v.match).slice(0, 80) : null, why: String(v.why || '').slice(0, 160)
+  };
+  if (kv) await kv.put(key, JSON.stringify(out));
+  return json(out);
+}
+
+const fail = code => Object.assign(new Error(code), { code });
+const parseJ = t => { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) throw fail('ai_bad_reply'); try { return JSON.parse(m[0]); } catch { throw fail('ai_bad_reply'); } };
+
+async function askGemini(env, prompt) {
   const model = env.GEMINI_MODEL || 'gemini-flash-latest';
   const base = env.GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com';
   let r;
@@ -73,22 +94,24 @@ Reply with JSON only: {"valid":true|false,"name":"clean name of the answer","tie
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } })
     });
-  } catch { return json({ error: 'ai_unreachable' }, 502); }
-  if (r.status === 429) return json({ error: 'daily_limit' }, 429);
-  if (!r.ok) return json({ error: 'ai_error', status: r.status }, 502);
-  let v;
+  } catch { throw fail('ai_unreachable'); }
+  if (r.status === 429) throw fail('daily_limit');
+  if (!r.ok) throw fail('ai_error');
+  const j = await r.json().catch(() => ({}));
+  return parseJ((j.candidates?.[0]?.content?.parts || []).map(p => p.text).join(''));
+}
+
+async function askWorkersAI(env, prompt) {
+  const model = env.WORKERS_AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  let r;
   try {
-    const j = await r.json();
-    const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text).join('');
-    v = JSON.parse(text.match(/\{[\s\S]*\}/)[0]);
-  } catch { return json({ error: 'ai_bad_reply' }, 502); }
-  const out = {
-    valid: !!v.valid, name: String(v.name || answer).slice(0, 60),
-    tier: Math.min(5, Math.max(1, parseInt(v.tier) || 1)) - 1,
-    match: v.match ? String(v.match).slice(0, 80) : null, why: String(v.why || '').slice(0, 160)
-  };
-  if (kv) await kv.put(key, JSON.stringify(out));
-  return json(out);
+    r = await env.AI.run(model, {
+      messages: [{ role: 'system', content: 'You grade answers for an accounting game. Reply with one JSON object and nothing else.' }, { role: 'user', content: prompt }],
+      max_tokens: 200, temperature: 0
+    });
+  } catch (e) { throw fail(/limit|quota|429|neuron/i.test(String(e?.message)) ? 'daily_limit' : 'ai_error'); }
+  const out = r?.response;
+  return typeof out === 'object' && out ? out : parseJ(out);
 }
 
 export const onRequest = () => json({ error: 'method_not_allowed' }, 405);

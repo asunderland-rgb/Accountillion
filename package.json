@@ -1,6 +1,7 @@
 {
   "name": "accountillion",
   "private": true,
+  "type": "module",
   "scripts": {
     "check": "node scripts/check.mjs",
     "dev": "wrangler pages dev public"
