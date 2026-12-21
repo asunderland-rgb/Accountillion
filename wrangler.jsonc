@@ -6,6 +6,9 @@
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Public address: accountillion.<account>.workers.dev, plus a preview link for each branch and version.
+  "workers_dev": true,
+  "preview_urls": true,
   // Cloudflare's own AI judges answers that are not in the bank. No key needed.
   "ai": { "binding": "AI" },
   // Shared ruling cache and per-player limits (Workers KV namespace "accountillion-rulings").
