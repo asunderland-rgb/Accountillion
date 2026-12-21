@@ -80,3 +80,13 @@ npm run dev
 ```
 
 For the AI judge to work locally with Gemini, create a file named `.dev.vars` containing `GEMINI_API_KEY=your-key`. This file is ignored by git, so the key never gets uploaded.
+
+## Play counter and feedback
+
+The site counts rounds started and finished, daily climbs, prompts answered and AI rulings, and collects
+feedback from the "Suggest an answer or report a ranking" link. Everything is stored in one Durable Object
+(`STATS`, free plan). No names, emails, cookies or IP addresses are stored.
+
+To see the numbers, add a secret named `STATS_KEY` to the Worker (Cloudflare dashboard → Workers & Pages →
+accountillion → Settings → Variables and Secrets → Add → type **Secret**), then open
+`/stats?key=<your STATS_KEY>`. Without the right key the page returns "Not found".

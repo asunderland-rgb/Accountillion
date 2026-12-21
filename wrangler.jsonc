@@ -12,5 +12,8 @@
   // Cloudflare's own AI judges answers that are not in the bank. No key needed.
   "ai": { "binding": "AI" },
   // Shared ruling cache and per-player limits (Workers KV namespace "accountillion-rulings").
-  "kv_namespaces": [{ "binding": "RULINGS", "id": "2aed326a840042aea2b5f36d18072f3b" }]
+  "kv_namespaces": [{ "binding": "RULINGS", "id": "2aed326a840042aea2b5f36d18072f3b" }],
+  // Play counter and player feedback (one SQLite Durable Object, free plan). Owner page: /stats?key=<STATS_KEY secret>.
+  "durable_objects": { "bindings": [{ "name": "STATS", "class_name": "Stats" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stats"] }]
 }

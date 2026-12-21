@@ -119,6 +119,18 @@ td:last-child,th:last-child{text-align:right}
 .final{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
 .final .pts{margin:4px 0}
 .note{font-size:14px;color:var(--mute);margin-top:14px}
+.fbl{display:block;margin-top:14px;padding:6px 0;background:none;border:0;color:#2f5fd0;font:15px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+#fbd{border:4px solid var(--ink);background:var(--paper);color:var(--ink);padding:0;width:min(460px,calc(100vw - 24px));box-shadow:6px 6px 0 rgba(0,0,0,.6)}
+#fbd [hidden]{display:none!important}
+#fbd::backdrop{background:rgba(8,10,28,.6)}
+#fbd .tb{background:#1f7a45;color:#fff;font:12px/1 var(--px);padding:10px 12px;box-shadow:inset 0 -4px 0 #155c33}
+#fbd form{display:block;padding:14px 16px 16px}
+#fbd label{display:block;font:15px var(--body);margin:10px 0 4px;color:#4a4a62}
+#fbd select,#fbd textarea{width:100%;font:17px var(--body);padding:8px;border:3px solid var(--ink);background:#fff;color:var(--ink);box-sizing:border-box}
+#fbd textarea{min-height:96px;resize:vertical}
+#fbd .ctx{font:15px var(--body);margin:0;background:#fff;border:2px solid #c9c2ad;padding:8px}
+#fbd .row{margin-top:14px}#fbd .btn{font-size:12px;min-height:44px}
+#fbd .fm{min-height:20px;margin:10px 0 0;font:15px var(--body)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -134,6 +146,13 @@ td:last-child,th:last-child{text-align:right}
   <div class="meter" aria-label="Progress"><span>Floor <b id="floor">0</b></span><span><b id="score">0</b> pts</span><div class="chips" id="chips" aria-hidden="true"></div></div>
 </header>
 <section class="card" id="card" aria-live="polite"></section>
+<dialog id="fbd" aria-labelledby="fbt"><div class="tb" id="fbt">FEEDBACK.XLS</div><form id="fbf" method="dialog">
+<p class="ctx" id="fbc"></p>
+<label for="fbp" id="fbpl">Which prompt?</label><select id="fbp"></select>
+<label for="fbk">What kind of feedback?</label><select id="fbk"><option value="suggest">Suggest an answer for this prompt</option><option value="ranking">A ranking looks wrong</option><option value="bug">Something is broken</option><option value="other">Other</option></select>
+<label for="fbx">Your message</label><textarea id="fbx" maxlength="500" placeholder="e.g. Add &quot;asset retirement obligation&quot;, it should be Manager" required></textarea>
+<p class="fm" id="fbm" role="status"></p>
+<div class="row"><button class="btn" id="fbs" value="send">Send</button><button class="btn ghost" id="fbz" type="button">Close</button></div></form></dialog>
 <section id="intro" aria-label="Start"></section>
 
 <script src="questions.js"></script>
@@ -175,6 +194,7 @@ const EXT={
 const withTime=(pr,ms,msg)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
 /* On the public website the game asks its own server (/api/judge), which holds the site's AI key and shares rulings between players. */
 const SITE=!INCLAUDE&&/^https?:$/.test(location.protocol);
+const track=o=>{if(!SITE)return;try{fetch('/api/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};
 const SITEMSG={rate_limited:'(You have asked the AI partner a lot this hour. Try again later, or stick to answers in the bank.)',daily_limit:'(The AI partner is off for the rest of today. Answers in the bank still score.)'};
 const siteJudge=async(ci,txt)=>{let r;try{r=await withTime(fetch('/api/judge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ci,answer:txt})}),30000,'timeout')}catch{throw Object.assign(new Error('offline'),{userMsg:''})}
   let j={};try{j=await r.json()}catch{}if(!r.ok)throw Object.assign(new Error(j.error||'error'),{userMsg:SITEMSG[j.error]||''});return j};
@@ -744,7 +764,7 @@ reveal(){const {c,L,q}=PQ(S.i),a=S.ans[S.i];const pool=c.list.filter(e=>e.tier>=
   :`<span class="badge" style="background:#ff5a4e">No offer</span><p class="pts">+0</p><p class="said">${S.zero==='pass'?'You passed. The recruiter moved on.':'Time’s up. The recruiter moved on.'}</p>`;
   return `<p class="step">Prompt ${S.i+1} of 7 · ${q}</p>${head}
 <p class="missed"><strong>Deep cuts on file:</strong> ${ex.map(esc).join(', ')}</p>
-<div class="row"><button class="btn" id="next">${S.i<6?'Next prompt':'See my review'}</button></div>`},
+<div class="row"><button class="btn" id="next">${S.i<6?'Next prompt':'See my review'}</button></div>${SITE?'<button class="fbl" id="fb" type="button">Suggest an answer or report a ranking</button>':''}`},
 done(){const t=total(),rk=rank(t);const dl=S.mode==='daily';return `<p class="step">${LV[S.lv||lvl][0]} · ${dl?`Daily climb · ${dayLabel(S.day)} · next one in ${untilReset()}`:'Round complete'}</p>
 <div class="final"><h2>${rk}</h2><p class="pts">${t}<span style="font-size:.4em;color:var(--mute)"> / 700</span></p></div>
 <p class="hint">${t>=600?'Equity partner. Your name goes on the letterhead.':t>=450?'One more busy season and you’re up for partner.':t>=300?'Solid. You run the engagement, the partner takes the credit.':t>=150?'You know the basics. Now learn the footnotes.':t>0?'Back to the mailroom. Bring coffee.':'No offer. HR will keep your résumé on file.'}</p>
@@ -752,10 +772,10 @@ done(){const t=total(),rk=rank(t);const dl=S.mode==='daily';return `<p class="st
 ${S.cats.map((ci,i)=>{const a=S.ans[i];return `<tr><td>${PQ(i).q}</td><td>${a?esc(a.name):'—'}</td><td>${a?`<span class="tag" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span>`:'<span class="tag" style="background:#ff5a4e">No offer</span>'}</td><td>${a?TIERS[a.tier][1]:0}</td></tr>`}).join('')}
 </tbody></table>
 <div class="row"><button class="btn red" id="copy">Copy result</button><button class="btn ghost" id="again">${dl?'Play an unlimited round':'Play again'}</button><span id="copied" class="note" style="margin:0"></span></div>
-<p class="note">Rarity comes from a hand-ranked answer bank. Answers not in the bank are ruled on by Claude using the same scale.</p>`}
+<p class="note">Rarity comes from a hand-ranked answer bank. Answers not in the bank are ruled on by ${SITE?'an AI model':'Claude'} using the same scale.</p>${SITE?'<button class="fbl" id="fb" type="button">Suggest an answer or report a ranking</button>':''}`}
 };
 
-const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;card.classList.toggle('xl',S.phase==='ask');$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
+const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;if(SITE){const ev=S.ev||(S.ev={}),lv=S.lv||lvl;if(S.phase==='ask'&&!ev.s){ev.s=1;track({t:'start',lv,mode:S.mode})}if(S.phase==='reveal'&&!ev['a'+S.i]){ev['a'+S.i]=1;const a=S.ans[S.i];track({t:'answer',lv,tier:a?a.tier:-1,ai:!!(a&&a.ai)})}if(S.phase==='done'&&!ev.f){ev.f=1;track({t:'finish',lv,mode:S.mode})}}const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;card.classList.toggle('xl',S.phase==='ask');$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
 const save=()=>{if(S.mode==='daily')store.set(dkey(S.lv||lvl),S)};
 const ask=()=>{S.phase='ask';S.end=Date.now()+SECS*1000;S.zero=null};
 const advance=()=>{if(S.i<6){S.i++;ask()}else{S.phase='done'}save();render()};
@@ -790,11 +810,24 @@ $('intro').addEventListener('click',e=>{if(e.target.id==='ai-save'){aiTest();ret
     if(d&&d.day===laDay()&&['ask','reveal','done'].includes(d.phase)){S=d;SC.mode='off';SC.toff=W+500;render();tick()}
     else{S=d&&d.day===laDay()?d:freshDaily();board()}}});
 $('restart').onclick=()=>{if(S.phase==='intro')return;busy=false;S=fresh();ride();SC.cur=0;render()};
+const openFb=()=>{const d=$('fbd'),rev=S.phase==='reveal',sel=$('fbp');
+  sel.innerHTML=(rev?[S.i]:S.cats.map((c,i)=>i)).map(i=>`<option value="${i}">${esc(PQ(i).q)}</option>`).join('')+(rev?'':'<option value="-1">The game in general</option>');
+  const a=rev?S.ans[S.i]:null;$('fbc').textContent=rev?`Prompt: ${PQ(S.i).q}`+(a?` · Your answer: ${a.text} (${TIERS[a.tier][0]})`:''):'Tell us about any prompt from this round, or the game overall.';
+  $('fbc').hidden=false;$('fbp').hidden=$('fbpl').hidden=rev;$('fbx').value='';$('fbm').textContent='';$('fbs').disabled=false;d.showModal();$('fbx').focus()};
+$('fbz').onclick=()=>$('fbd').close();
+$('fbf').addEventListener('submit',async e=>{e.preventDefault();const text=$('fbx').value.trim();if(!text){$('fbm').textContent='Write a message first.';return}
+  const i=+$('fbp').value,a=i>=0?S.ans[i]:null;$('fbs').disabled=true;$('fbm').style.color='var(--mute)';$('fbm').textContent='Sending…';
+  try{const r=await fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:$('fbk').value,text,lv:S.lv||lvl,prompt:i>=0?PQ(i).q:'General',answer:a?a.text:''})});
+    if(r.ok){$('fbm').style.color='var(--green)';$('fbm').textContent='Thanks! It went straight to the developer.';setTimeout(()=>$('fbd').open&&$('fbd').close(),1600);return}
+    $('fbm').style.color='var(--red)';$('fbm').textContent=r.status===429?'That is a lot of feedback for one hour. Try again later.':'Could not send it. Try again in a minute.'}
+  catch(err){$('fbm').style.color='var(--red)';$('fbm').textContent='Could not send it. Check your connection.'}
+  $('fbs').disabled=false});
 card.addEventListener('click',e=>{const id=e.target.id;
   if(id==='go'){S.phase='walk';render();arrive(()=>{if(S.phase==='walk'){ask();render();tick()}})}
   else if(id==='skip')skipWalk();
   else if(id==='pass'){if(!busy)noOffer('pass')}
   else if(id==='next')advance();
+  else if(id==='fb')openFb();
   else if(id==='again'){S=fresh();ride();SC.cur=0;render()}
   else if(id==='copy'){const t=total();const sq=['⬜','🟦','🟩','🟪','🟨'];
     const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?sq[a.tier]:'🟥').join('')}\n${rank(t)} · ${t}/700`;
