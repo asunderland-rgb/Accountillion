@@ -80,6 +80,22 @@ input:focus{outline:3px solid var(--t4);outline-offset:0}
 .btn:disabled{opacity:.6}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .msg{min-height:24px;margin-top:8px;color:var(--red);font-weight:600}
+/* Excel-style answer card (LADDER.XLS) */
+.card.xl{padding:0!important;background:#fff}
+.xl .tb{background:#1f7a45;color:#fff;font:12px/1 var(--px);padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:inset 0 -4px 0 #155c33}.xl .tb b{background:#fff;color:#1f7a45;padding:3px 5px;font-weight:400}
+.xl .fx{display:flex;border-bottom:3px solid var(--ink);font:16px var(--body);background:var(--paper)}.xl .fx span{padding:6px 10px;border-right:3px solid var(--ink);font:11px var(--px);display:flex;align-items:center}.xl .fx code{padding:6px 10px;font:16px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xl .g{display:grid;grid-template-columns:34px 1fr}
+.xl .g>*{border-right:2px solid #c9c2ad;border-bottom:2px solid #c9c2ad;padding:8px 10px;margin:0;min-width:0}
+.xl .g .n{background:#e6dfc8;color:#5a5a72;font:10px var(--px);display:flex;align-items:center;justify-content:center;padding:4px}
+.xl .g .hd{background:#e6dfc8;color:#5a5a72;font:10px var(--px);text-align:center;padding:5px}
+.xl .step{margin:0;font-size:11px}.xl h2{margin:0;font-size:clamp(14px,1.9vw,17px)}.xl .hint{margin:0;font-size:16px}
+.xl .clock{margin:0}.xl .clock .bar{height:14px}.xl .clock b{font-size:14px}
+.xl .sel{border:4px solid #1f7a45!important;padding:0!important;position:relative;background:#fff}.xl .sel:after{content:"";position:absolute;right:-7px;bottom:-7px;width:8px;height:8px;background:#1f7a45;border:2px solid #fff}
+.xl .sel input{border:0;width:100%;font:20px var(--body);min-height:46px;padding:8px 10px;outline:0;background:#fff}
+.xl .msg{min-height:0;margin:0;padding:0 12px;background:var(--paper)}.xl .msg:not(:empty){padding:10px 12px}
+.xl .ft{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--paper);border-top:3px solid var(--ink)}.xl .ft .btn{min-height:44px;font-size:12px}
+.xl form{display:block}
+@media(max-width:600px){.xl .fx,.xl .g .hd{display:none}.xl .tb{padding:7px 10px;font-size:10px}.xl .g>*{padding:5px 8px}.xl .hint{font-size:14px}.xl .sel input{min-height:40px;font-size:18px}.xl .ft{padding:8px}.xl .ft .btn{font-size:10px;padding-inline:10px}}
 .clock{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 .clock .bar{flex:1;height:16px;border:3px solid var(--ink);background:#e6dfc8}
 .clock .bar i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--green) 0 10px,#25804a 10px 12px)}
@@ -713,11 +729,16 @@ intro(){return `<div class="itop"><p class="logo">ACCOUNTILLION</p><p class="ita
 <ol class="ladder">${TIERS.map(t=>`<li><i style="background:${t[2]}"></i>${t[0]}<span>${t[1]} pts</span></li>`).reverse().join('')}<li><i style="background:#ff5a4e"></i>No offer<span>0 pts</span></li></ol></div></details>${INCLAUDE||SITE?'':aiPanel()}</div>
 <p class="foot">Downtown local · 7 prompts · Daily climb resets at midnight Pacific</p></div>`},
 walk(){return `<p class="step">Now arriving</p><h2>Ledger Plaza</h2><p class="hint">Mind the gap. Your first prompt starts when you reach the building.</p><div class="row"><button class="btn ghost" id="skip">Skip</button></div>`},
-ask(){const {c,L,q}=PQ(S.i);return `<p class="step">${LV[S.lv||lvl][0]} · ${S.mode==='daily'?'Daily · ':''}Prompt ${S.i+1} of 7</p><h2>${q}</h2><p class="hint">${c.h}${L?` Your answer must start with the letter ${L}.`:''}</p>
-<div class="clock" id="clock" role="timer" aria-label="Time left"><div class="bar"><i id="bar"></i></div><b id="secs">${SECS}</b></div>
-<form id="f" autocomplete="off"><input id="answer" aria-label="Your answer" placeholder="Type an answer" maxlength="60" autocapitalize="off" spellcheck="false"><button class="btn">Submit</button></form>
+ask(){const {c,L,q}=PQ(S.i);return `<div class="tb"><b>X</b> LADDER.XLS</div>
+<div class="fx" aria-hidden="true"><span>fx</span><code>=CLIMB("${q}")</code></div>
+<form id="f" autocomplete="off"><div class="g"><div class="hd"></div><div class="hd" aria-hidden="true">A</div>
+<div class="n">1</div><p class="step">${LV[S.lv||lvl][0]} · ${S.mode==='daily'?'Daily · ':''}Prompt ${S.i+1} of 7</p>
+<div class="n">2</div><h2>${q}</h2>
+<div class="n">3</div><p class="hint">${c.h}${L?` Your answer must start with the letter ${L}.`:''}</p>
+<div class="n">4</div><div><div class="clock" id="clock" role="timer" aria-label="Time left"><div class="bar"><i id="bar"></i></div><b id="secs">${SECS}</b></div></div>
+<div class="n">5</div><div class="sel"><input id="answer" aria-label="Your answer" placeholder="Type an answer" maxlength="60" autocapitalize="off" spellcheck="false"></div></div>
 <div class="msg" id="msg"></div>
-<div class="row"><button class="btn ghost" id="pass">Pass, take no offer</button></div>`},
+<div class="ft"><button class="btn">Enter</button><button type="button" class="btn ghost" id="pass">Pass, take no offer</button></div></form>`},
 reveal(){const {c,L,q}=PQ(S.i),a=S.ans[S.i];const pool=c.list.filter(e=>e.tier>=(L?2:3)&&(!L||firstL(e.name)===L)&&(!a||e.name!==a.name));const r=rng(S.seed+S.i);const ex=pool.sort(()=>r()-.5).slice(0,3).map(e=>e.name);
   const head=a?`<span class="badge" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span><p class="pts">+${TIERS[a.tier][1]}</p><p class="said">You said <q>${esc(a.text)}</q>${norm(a.text)!==norm(a.name)?` · booked as ${esc(a.name)}`:''}</p>${a.ai?`<p class="hint" style="margin:8px 0 0">Not in the answer bank, so the AI partner ruled on it${a.why?': '+esc(a.why):'.'}</p>`:''}`
   :`<span class="badge" style="background:#ff5a4e">No offer</span><p class="pts">+0</p><p class="said">${S.zero==='pass'?'You passed. The recruiter moved on.':'Time’s up. The recruiter moved on.'}</p>`;
@@ -734,7 +755,7 @@ ${S.cats.map((ci,i)=>{const a=S.ans[i];return `<tr><td>${PQ(i).q}</td><td>${a?es
 <p class="note">Rarity comes from a hand-ranked answer bank. Answers not in the bank are ruled on by Claude using the same scale.</p>`}
 };
 
-const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
+const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;card.classList.toggle('xl',S.phase==='ask');$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
 const save=()=>{if(S.mode==='daily')store.set(dkey(S.lv||lvl),S)};
 const ask=()=>{S.phase='ask';S.end=Date.now()+SECS*1000;S.zero=null};
 const advance=()=>{if(S.i<6){S.i++;ask()}else{S.phase='done'}save();render()};
