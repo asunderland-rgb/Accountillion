@@ -1,0 +1,11 @@
+{
+  "name": "accountillion",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "dev": "wrangler pages dev public"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
