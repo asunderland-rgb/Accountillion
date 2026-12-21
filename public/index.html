@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="canonical" href="https://accountillion.com/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accountillion</title>
 <meta name="claude:search" content="Accountillion is a pixel-art accounting trivia game where a little accountant climbs a corporate ladder up a tall tower in a New York night skyline, from intern to partner. It opens with the accountant riding a New York subway, getting off and climbing the station stairs to the tower. There is a daily climb with the same seven prompts for everyone, resetting at midnight Pacific, plus unlimited rounds. Each round gives seven prompts such as name an asset on the balance sheet or name a non-cash expense, with a 30-second clock; rarer correct answers score more, with city, subway, footstep, ladder and fanfare sound effects and a countdown song that speeds up and run out the clock means no offer. Answers outside the built-in list are ranked by Claude. A retro arcade style name-something rarity game with unlimited rounds.">
@@ -830,7 +831,7 @@ card.addEventListener('click',e=>{const id=e.target.id;
   else if(id==='fb')openFb();
   else if(id==='again'){S=fresh();ride();SC.cur=0;render()}
   else if(id==='copy'){const t=total();const sq=['⬜','🟦','🟩','🟪','🟨'];
-    const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?sq[a.tier]:'🟥').join('')}\n${rank(t)} · ${t}/700`;
+    const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?sq[a.tier]:'🟥').join('')}\n${rank(t)} · ${t}/700${SITE?'\naccountillion.com':''}`;
     navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied',()=>$('copied').textContent=txt)}
 });
 const start=d=>{S=d&&d.cats?d:fresh();S.lv=LV[S.lv]?S.lv:lvl;if(S.phase==='walk'){if(S.mode==='daily')S.phase='intro';else ask()}

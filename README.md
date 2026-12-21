@@ -23,7 +23,7 @@ All you need is a free Cloudflare account. The AI judge uses Cloudflare's own AI
    - Deploy command: `npx wrangler deploy` (the default)
    - Preview command: leave the default
    - Leave **Enable Preview builds** on, so every branch gets a test link.
-2. **Deploy.** The AI judge is already set up in `wrangler.jsonc`, so the first deploy is live at `https://accountillion.<your-subdomain>.workers.dev`.
+2. **Deploy.** The AI judge is already set up in `wrangler.jsonc`, so the first deploy is live at `https://accountillion.<your-subdomain>.workers.dev`. The game's main address is **https://accountillion.com** (a custom domain set in `wrangler.jsonc` under `routes`).
 3. **Shared ruling cache.** This is already set up: `wrangler.jsonc` points at the Workers KV namespace `accountillion-rulings`. If you ever recreate it, put the new namespace's ID there.
 
 You can add your own domain later under the Worker's **Settings**, then **Domains & Routes**.
