@@ -24,7 +24,7 @@ All you need is a free Cloudflare account. The AI judge uses Cloudflare's own AI
    - Preview command: leave the default
    - Leave **Enable Preview builds** on, so every branch gets a test link.
 2. **Deploy.** The AI judge is already set up in `wrangler.jsonc`, so the first deploy is live at `https://accountillion.<your-subdomain>.workers.dev`.
-3. **Add the shared ruling cache (recommended).** Under **Storage & Databases**, open **Workers KV** and create a namespace called `accountillion-rulings`. Copy its **ID**, then add it to `wrangler.jsonc` as the comment there shows. Until you do, the game works, but rulings aren't shared between players and there are no per-player limits.
+3. **Shared ruling cache.** This is already set up: `wrangler.jsonc` points at the Workers KV namespace `accountillion-rulings`. If you ever recreate it, put the new namespace's ID there.
 
 You can add your own domain later under the Worker's **Settings**, then **Domains & Routes**.
 
