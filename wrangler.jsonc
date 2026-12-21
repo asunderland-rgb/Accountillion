@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers settings for Accountillion.
+  // "name" must match the Worker's name in the Cloudflare dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "accountillion",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Cloudflare's own AI judges answers that are not in the bank. No key needed.
+  "ai": { "binding": "AI" }
+  // Shared ruling cache and rate limits: once a KV namespace exists, add its ID here, like this:
+  // ,"kv_namespaces": [{ "binding": "RULINGS", "id": "<your namespace id>" }]
+}

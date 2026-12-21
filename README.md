@@ -8,6 +8,7 @@ An accounting trivia game: name something that fits the prompt, and the rarer yo
 |---|---|
 | `public/index.html` | The whole game: graphics, sound, gameplay |
 | `public/questions.js` | The question bank: 146 prompts and about 4,400 ranked answers |
+| `worker.js`, `wrangler.jsonc` | How Cloudflare runs the site, and its settings |
 | `functions/api/judge.js` | The AI judge server. It uses Cloudflare's own AI (or a Gemini key), so players never need one |
 | `scripts/check.mjs` | Checks the question bank for mistakes |
 | `.github/workflows/check.yml` | Runs that check automatically on every change |
@@ -16,26 +17,33 @@ An accounting trivia game: name something that fits the prompt, and the rarer yo
 
 All you need is a free Cloudflare account. The AI judge uses Cloudflare's own AI (Workers AI), so there is no separate AI account or key.
 
-1. **Create the site.** In the Cloudflare dashboard, go to **Workers & Pages**, create an application, choose **Pages**, and connect it to this GitHub repository.
-   - Production branch: `main`
-   - Framework preset: None
+1. **Create the Worker.** In the Cloudflare dashboard, go to **Workers & Pages**, choose **Create**, then **Import a repository**, and pick this GitHub repository.
+   - Project name: `accountillion` (it must match `"name"` in `wrangler.jsonc`)
    - Build command: leave empty
-   - Build output directory: `public`
-2. **Turn on the AI judge.** In the new Pages project, open **Settings**, then **Bindings**, and add a **Workers AI** binding with the variable name `AI`.
-3. **Add the shared ruling cache.** In **Storage & Databases**, open **KV** and create a namespace called `accountillion-rulings`. Then back in the Pages project's **Settings**, open **Bindings**, and add a **KV namespace** binding named `RULINGS` that points to it.
-4. **Redeploy.** Open **Deployments** and retry the latest deployment, so the bindings take effect.
+   - Deploy command: `npx wrangler deploy` (the default)
+   - Preview command: leave the default
+   - Leave **Enable Preview builds** on, so every branch gets a test link.
+2. **Deploy.** The AI judge is already set up in `wrangler.jsonc`, so the first deploy is live at `https://accountillion.<your-subdomain>.workers.dev`.
+3. **Add the shared ruling cache (recommended).** Under **Storage & Databases**, open **Workers KV** and create a namespace called `accountillion-rulings`. Copy its **ID**, then add it to `wrangler.jsonc` as the comment there shows. Until you do, the game works, but rulings aren't shared between players and there are no per-player limits.
 
-Your game is now live at `https://<project-name>.pages.dev`. You can add your own domain later under **Custom domains**.
+You can add your own domain later under the Worker's **Settings**, then **Domains & Routes**.
 
-Cloudflare sometimes renames menus. If a step does not match what you see, search the Cloudflare docs for "Pages Git integration", "Pages Workers AI binding" and "Pages KV bindings".
+Settings live in `wrangler.jsonc`. Settings changed only in the dashboard can be overwritten on the next deploy, so put bindings in that file. Secrets, like a Gemini key, are the exception: add those in the dashboard.
+
+Cloudflare sometimes renames menus. If a step does not match what you see, search the Cloudflare docs for "Workers Builds", "Workers AI binding" and "Workers KV".
+
+<details><summary>Using Cloudflare Pages instead</summary>
+
+The repository also works as a Pages project: connect it under **Workers & Pages**, with no build command and `public` as the output directory. Then in the project's **Settings**, open **Bindings**, add a **Workers AI** binding named `AI` and a **KV namespace** binding named `RULINGS`, and redeploy.
+</details>
 
 ### Optional: use Google Gemini instead
 
-Gemini is a stronger judge with a larger free tier. Get a key at aistudio.google.com with **Get API key**. A school or work Google account may have AI Studio turned off, so use a personal Gmail account. Add the key in the Pages project under **Settings**, then **Variables and Secrets**, as a **Secret** named `GEMINI_API_KEY`, and redeploy. When the key is there, the site uses Gemini and ignores Workers AI.
+Gemini is a stronger judge with a larger free tier. Get a key at aistudio.google.com with **Get API key**. A school or work Google account may have AI Studio turned off, so use a personal Gmail account. Add the key in the Worker's **Settings**, then **Variables and Secrets**, as a **Secret** named `GEMINI_API_KEY`, and redeploy. When the key is there, the site uses Gemini and ignores Workers AI.
 
 ## Making improvements while the game is live
 
-Every change pushed to GitHub redeploys the site automatically, usually within a minute.
+Every change pushed to GitHub redeploys the site automatically, usually within a minute or two.
 
 - **Try a change safely first:** push it to a new branch, not `main`. Cloudflare builds a separate preview link for that branch, and players keep seeing the current version. When you like it, merge the branch into `main`, and it goes live.
 - **With Claude:** open a Claude Code session on this repository, describe the change, and ask for it on a new branch. Check the preview link, then merge.
@@ -43,7 +51,7 @@ Every change pushed to GitHub redeploys the site automatically, usually within a
 
 ## AI judge settings
 
-Set these in the Pages project under **Settings**, then **Variables and Secrets**.
+Bindings go in `wrangler.jsonc`. The other settings go under the Worker's **Settings**, then **Variables and Secrets**, or in `wrangler.jsonc` under `"vars"`.
 
 | Name | Default | What it does |
 |---|---|---|
