@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://accountillion.com/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accountillion</title>
-<meta name="claude:search" content="Accountillion is a pixel-art accounting trivia game where a little accountant climbs a corporate ladder up a tall tower in a New York night skyline, from intern to partner. It opens with the accountant riding a New York subway, getting off and climbing the station stairs to the tower. There is a daily climb with the same seven prompts for everyone, resetting at midnight Pacific, plus unlimited rounds. Each round gives seven prompts such as name an asset on the balance sheet or name a non-cash expense, with a 30-second clock; rarer correct answers score more, with city, subway, footstep, ladder and fanfare sound effects and a countdown song that speeds up and run out the clock means no offer. Answers outside the built-in list are ranked by Claude. A retro arcade style name-something rarity game with unlimited rounds.">
+<meta name="claude:search" content="Accountillion is a pixel-art accounting trivia game where a little accountant climbs a corporate ladder up a tall tower in a New York night skyline, from intern to partner. It opens with the accountant riding a New York subway, getting off and climbing the station stairs to the tower. There is a daily climb with the same seven prompts for everyone, resetting at midnight Pacific. Unlimited rounds are coming soon. Each round gives seven prompts such as name an asset on the balance sheet or name a non-cash expense, with a 30-second clock; rarer correct answers score more, with city, subway, footstep, ladder and fanfare sound effects and a countdown song that speeds up and run out the clock means no offer. Answers outside the built-in list are ranked by Claude. A retro arcade style name-something rarity game with unlimited rounds.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,10 +41,13 @@ h1{font:clamp(14px,2.2vw,22px)/1.2 var(--px);color:#fff;margin:0;text-shadow:3px
 .lvl button[aria-pressed="true"]{background:#f6f1e3;color:var(--ink);border-color:#000;box-shadow:inset -4px -4px 0 #d9d1bb,0 4px 0 #000}
 .lvl button[aria-pressed="true"] small{color:#4a4a62}
 .lvl button:focus-visible{outline:3px solid var(--t4);outline-offset:2px}
-@media (max-width:520px){.lvl{gap:6px}.lvl button{font-size:9px;padding:10px 2px}.lvl button small{display:none}.btn.day>span{font-size:11px}}
+@media (max-width:520px){.soon{font-size:8px;padding:5px 6px;top:-12px;right:-4px}.btn.go:disabled{padding-top:24px}.lvl{gap:6px}.lvl button{font-size:9px;padding:10px 2px}.lvl button small{display:none}.btn.day>span{font-size:11px}}
 .btn.day small{font:16px/1.2 var(--body);color:#cfd3f5}
 #restart{display:inline-block}body.intro #restart{display:none}
 .btn.go:hover{filter:brightness(1.08)}
+.btn.go:disabled{position:relative;background:#9a946f;color:#3d3b33;box-shadow:inset -5px -5px 0 #7d7757,0 6px 0 #000;cursor:not-allowed;filter:none;opacity:1}
+.btn.go:disabled>span{opacity:.75}
+.soon{position:absolute;top:-14px;right:-8px;transform:rotate(4deg);background:var(--red);color:#fff;font:11px/1 var(--px);font-style:normal;padding:7px 9px;border:3px solid #000;box-shadow:0 3px 0 #000;letter-spacing:.5px}
 .how{width:min(620px,100%);position:relative}
 .hrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:min(620px,100%);position:relative}
 .hrow .how{position:static;width:auto}
@@ -196,6 +199,8 @@ const withTime=(pr,ms,msg)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>
 /* On the public website the game asks its own server (/api/judge), which holds the site's AI key and shares rulings between players. */
 const SITE=!INCLAUDE&&/^https?:$/.test(location.protocol);
 const track=o=>{if(!SITE)return;try{fetch('/api/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};
+// Unlimited rounds are switched off for now (button shows "Coming soon"). Set to true to bring them back.
+const UNLIMITED=false;
 const SITEMSG={rate_limited:'(You have asked the AI partner a lot this hour. Try again later, or stick to answers in the bank.)',daily_limit:'(The AI partner is off for the rest of today. Answers in the bank still score.)'};
 const siteJudge=async(ci,txt)=>{let r;try{r=await withTime(fetch('/api/judge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ci,answer:txt})}),30000,'timeout')}catch{throw Object.assign(new Error('offline'),{userMsg:''})}
   let j={};try{j=await r.json()}catch{}if(!r.ok)throw Object.assign(new Error(j.error||'error'),{userMsg:SITEMSG[j.error]||''});return j};
@@ -744,7 +749,7 @@ const aiTest=async()=>{const st=$('ai-st'),p=$('ai-p').value,c=AIC.get();c.p=p;
   catch(err){st.style.color='#c0392b';st.textContent='Could not connect: '+(err?.message||err)}};
 const screens={
 intro(){return `<div class="itop"><p class="logo">ACCOUNTILLION</p><p class="itag">The rarer the answer, the higher you climb</p></div>
-<div class="ibot"><div class="lvl" role="group" aria-label="Difficulty">${Object.entries(LV).map(([k,v])=>`<button type="button" data-lv="${k}" aria-pressed="${k===lvl}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div><button class="btn go" id="go"><span aria-hidden="true">▲</span><span>Climb the corporate ladder</span><span aria-hidden="true">▲</span></button>
+<div class="ibot"><div class="lvl" role="group" aria-label="Difficulty">${Object.entries(LV).map(([k,v])=>`<button type="button" data-lv="${k}" aria-pressed="${k===lvl}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div><button class="btn go" id="go"${UNLIMITED?'':' disabled aria-describedby="soon"'}><span aria-hidden="true">▲</span><span>Climb the corporate ladder</span><span aria-hidden="true">▲</span>${UNLIMITED?'':'<em class="soon" id="soon">Coming soon</em>'}</button>
 <button class="btn day" id="daily"><span>★ ${LV[lvl][0]} daily · ${dayLabel(laDay())}</span><small>${dailyStatus()}</small></button>
 <div class="hrow"><details class="how"><summary>How it works</summary><div class="howbox"><p>Seven accounting prompts, ${SECS} seconds each. Name anything that fits and guess as often as you like. Common answers keep you in the mailroom; obscure ones make partner. Run out the clock and there’s no offer.</p><p><b>Beginner</b> sticks to debits, credits and the financial statements. <b>Intermediate</b> is CPA exam territory. <b>Master</b> is for people already in the field. Every level gets accounting firm questions, and each has its own daily climb. All answers follow US GAAP.</p>
 <ol class="ladder">${TIERS.map(t=>`<li><i style="background:${t[2]}"></i>${t[0]}<span>${t[1]} pts</span></li>`).reverse().join('')}<li><i style="background:#ff5a4e"></i>No offer<span>0 pts</span></li></ol></div></details>${INCLAUDE||SITE?'':aiPanel()}</div>
@@ -772,7 +777,7 @@ done(){const t=total(),rk=rank(t);const dl=S.mode==='daily';return `<p class="st
 <table class="stack"><thead><tr><th>Prompt</th><th>Answer</th><th>Level</th><th>Pts</th></tr></thead><tbody>
 ${S.cats.map((ci,i)=>{const a=S.ans[i];return `<tr><td>${PQ(i).q}</td><td>${a?esc(a.name):'—'}</td><td>${a?`<span class="tag" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span>`:'<span class="tag" style="background:#ff5a4e">No offer</span>'}</td><td>${a?TIERS[a.tier][1]:0}</td></tr>`}).join('')}
 </tbody></table>
-<div class="row"><button class="btn red" id="copy">Copy result</button><button class="btn ghost" id="again">${dl?'Play an unlimited round':'Play again'}</button><span id="copied" class="note" style="margin:0"></span></div>
+<div class="row"><button class="btn red" id="copy">Copy result</button><button class="btn ghost" id="again">${!UNLIMITED?'Back to the lobby':dl?'Play an unlimited round':'Play again'}</button><span id="copied" class="note" style="margin:0"></span></div>
 <p class="note">Rarity comes from a hand-ranked answer bank. Answers not in the bank are ruled on by ${SITE?'an AI model':'Claude'} using the same scale.</p>${SITE?'<button class="fbl" id="fb" type="button">Suggest an answer or report a ranking</button>':''}`}
 };
 
@@ -806,7 +811,7 @@ const board=()=>{S.phase='walk';render();arrive(()=>{if(S.phase==='walk'){ask();
 $('intro').addEventListener('change',e=>{if(e.target.id==='ai-p')['gemini','ollama','chrome'].forEach(k=>$('ai-'+k).hidden=e.target.value!==k)});
 $('intro').addEventListener('click',e=>{if(e.target.id==='ai-save'){aiTest();return}
   const lb=e.target.closest('[data-lv]');if(lb){lvl=lb.dataset.lv;store.set('acc-level',lvl);S=fresh();render();$('intro').querySelector(`[data-lv="${lvl}"]`)?.focus();return}
-  if(e.target.closest('#go')){if(S.mode!=='play'||S.phase!=='intro'||S.lv!==lvl)S=fresh();board()}
+  if(e.target.closest('#go')){if(!UNLIMITED)return;if(S.mode!=='play'||S.phase!=='intro'||S.lv!==lvl)S=fresh();board()}
   else if(e.target.closest('#daily')){const d=store.get(dkey(lvl));
     if(d&&d.day===laDay()&&['ask','reveal','done'].includes(d.phase)){S=d;SC.mode='off';SC.toff=W+500;render();tick()}
     else{S=d&&d.day===laDay()?d:freshDaily();board()}}});
@@ -834,7 +839,7 @@ card.addEventListener('click',e=>{const id=e.target.id;
     const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?sq[a.tier]:'🟥').join('')}\n${rank(t)} · ${t}/700${SITE?'\naccountillion.com':''}`;
     navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied',()=>$('copied').textContent=txt)}
 });
-const start=d=>{S=d&&d.cats?d:fresh();S.lv=LV[S.lv]?S.lv:lvl;if(S.phase==='walk'){if(S.mode==='daily')S.phase='intro';else ask()}
+const start=d=>{S=d&&d.cats?d:fresh();if(!UNLIMITED&&S.mode==='play'&&S.phase!=='intro')S=fresh();S.lv=LV[S.lv]?S.lv:lvl;if(S.phase==='walk'){if(S.mode==='daily')S.phase='intro';else ask()}
   if(S.phase==='intro')ride();else{SC.mode='off';SC.toff=W+500}render()};
 $('snd').onclick=e=>{e.stopPropagation();SND.set(!A.on)};
 const wake=()=>{if(A.pref==='on'&&!A.on)SND.set(true)};
