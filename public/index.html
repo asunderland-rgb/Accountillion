@@ -44,6 +44,7 @@ h1{font:clamp(14px,2.2vw,22px)/1.2 var(--px);color:#fff;margin:0;text-shadow:3px
 .pm button:disabled{position:relative;background:rgba(40,40,52,.9);color:#8d8fa8;border-color:#3a3c55;cursor:not-allowed}
 .pm button:disabled small{color:#8d8fa8}
 .pm small.soonl{background:var(--red);color:#fff!important;font:10px/1 var(--px);padding:5px 7px;border:2px solid #000}
+@media (max-width:600px){body.eggon .hud{visibility:hidden}}
 @media (max-width:520px){.soon{font-size:8px;padding:5px 6px;top:-12px;right:-4px}.pm button small{display:block!important;font-size:13px}.lvl{gap:6px}.lvl button{font-size:9px;padding:10px 2px}.lvl button small{display:none}.btn.day>span{font-size:11px}}
 .btn.day small{font:16px/1.2 var(--body);color:#cfd3f5}
 #restart{display:inline-block}body.intro #restart{display:none}
@@ -260,9 +261,12 @@ const dailySet=(key,lv)=>{const mk=lv+key;if(MEMO[mk])return MEMO[mk];const mine
   return MEMO[mk]=out};
 const dkey=lv=>'acc-daily-'+lv;
 const freshDaily=()=>{const day=laDay(),set=dailySet(day,lvl);return {mode:'daily',lv:lvl,day,seed:'daily-'+lvl+'-'+day,cats:set.map(p=>p[0]),tw:set.map(p=>p[1]),i:0,ans:[],phase:'intro'}};
-const dailyStatus=()=>{const d=store.get(dkey(lvl));if(!d||d.day!==laDay())return 'Seven new prompts today';if(d.phase==='done'){const t=d.ans.reduce((s,a)=>s+(a?TIERS[a.tier][1]:0),0);return `Done · ${t} pts · next in ${untilReset()}`}return `In progress · prompt ${Math.min(7,d.i+1)} of 7`};
+const dailyStatus=()=>{const d=store.get(dkey(lvl));if(!d||d.day!==laDay())return 'Seven new prompts today';if(d.phase==='done'){const t=d.ans.reduce((s,a)=>s+ptsOf(a),0);return `Done · ${t} pts · next in ${untilReset()}`}return `In progress · prompt ${Math.min(7,d.i+1)} of 7`};
 const PQ=i=>{const c=CATS[S.cats[i]],L=(S.tw||[])[i]||'';return {c,L,q:c.q+(L?` starting with “${L}”`:'')}};
-const total=()=>S.ans.reduce((s,a)=>s+(a?TIERS[a.tier][1]:0),0);
+/* Easter egg: "Zoe Leontis" (any case or spacing, an extra s, or an accent is fine) sends him to the roof. Worth 0 points so daily scores stay fair. */
+const isEgg=t=>/^zo[eë]+leontis{1,2}$/.test(String(t).toLowerCase().replace(/[^a-zë]/g,''));
+const EGGC='#ff7eb6',ptsOf=a=>a&&!a.egg?TIERS[a.tier][1]:0;
+const total=()=>S.ans.reduce((s,a)=>s+ptsOf(a),0);
 const rank=t=>RANKS.filter(r=>t>=r[0]).pop()[1];
 
 /* Screens */
@@ -597,6 +601,12 @@ const bubble=(t,x,y,big,col)=>{const sz=big?12:8;ox.font=`${sz}px "Press Start 2
   ox.fillStyle='#14142a';ox.fillRect(bx-2,byy-2,w+4,h+4);ox.fillStyle=col||'#f6f1e3';ox.fillRect(bx,byy,w,h);ox.fillStyle='rgba(0,0,0,.12)';ox.fillRect(bx,byy+h-2,w,2);
   ox.fillStyle='#14142a';for(let i=0;i<4;i++)ox.fillRect(Math.round(x)-2+i*0,byy+h+2+i*2,6-i*1.5,2);
   pxText(t,bx+6,byy+6,sz,'#14142a')};
+const heart=(x,y,s,c)=>{ox.fillStyle=c;const R=(a,b,w,h)=>ox.fillRect(Math.round(x+a*s),Math.round(y+b*s),w*s,h*s);R(-3,-2,2,1);R(1,-2,2,1);R(-4,-1,8,2);R(-3,1,6,1);R(-2,2,4,1);R(-1,3,2,1)};
+const eggBubble=(x,y)=>{const sz=W<320?9:13,L=['ZOE IS THE BEST','GF EVER!!'];ox.font=`${sz}px "Press Start 2P", monospace`;const w=Math.ceil(Math.max(...L.map(t=>ox.measureText(t).width)))+14,h=sz*2+20;
+  let bx=Math.round(x-w*.35),byy=Math.round(y-h);bx=Math.max(2,Math.min(W-w-2,bx));byy=Math.max(2,byy);const sh=Math.floor(SC.t*10)%2;
+  ox.fillStyle='#14142a';ox.fillRect(bx-2,byy-2,w+4,h+4);ox.fillStyle=sh?'#ffd1e6':'#ffe3f0';ox.fillRect(bx,byy,w,h);
+  ox.fillStyle='#14142a';for(let i=0;i<4;i++)ox.fillRect(Math.round(x)-2,byy+h+2+i*2,6-i*1.5,2);
+  L.forEach((t,i)=>pxText(t,bx+w/2+(sh?1:0),byy+7+i*(sz+6),sz,i?'#d6246e':'#14142a','center'))};
 const star=(x,y,r,c)=>{ox.fillStyle=c;ox.fillRect(Math.round(x-r),Math.round(y),r*2+1,1);ox.fillRect(Math.round(x),Math.round(y-r),1,r*2+1);ox.fillRect(Math.round(x-1),Math.round(y-1),3,3)};
 const closeUp=(sx,syy,z,k,feetY,onLadder,mx,offL,offB)=>{
   const X=(mx-sx)*z,Y=(sy(feetY)-syy)*z,s=z/2,T=SC.t,rt=ZM.react?T-ZM.react:0,react=ZM.react&&T<ZM.react+3.2;
@@ -605,11 +615,15 @@ const closeUp=(sx,syy,z,k,feetY,onLadder,mx,offL,offB)=>{
   if(k<.95)return;
   /* reaction extras */
   if(react){const hx=hp.headX,hy=hp.headY;
+    if(ZM.egg){for(let i=0;i<9;i++){const p=(rt*.45+i/9)%1,xx=hx+Math.sin(i*2.3+rt*2)*(14+i*3)*s/2+(i%2?1:-1)*(10+i*4),yy=hy+10*s-p*70;heart(xx,yy,Math.max(1,Math.round(s)),`rgba(255,${100+i*12},${170+i*6},${(1-p).toFixed(2)})`)}}
     if(mood==='mad'){for(let i=0;i<4;i++){const p=(rt*1.2+i/4)%1,side=i%2?1:-1;ox.fillStyle=`rgba(235,235,240,${(.8*(1-p)).toFixed(2)})`;const r=Math.round(3+p*6);ox.fillRect(Math.round(hx+side*(8*s+p*10)-r/2),Math.round(hy+10*s-p*26-r/2),r,r)}
       if(Math.floor(rt*6)%2){ox.fillStyle='#ff5a4e';ox.fillRect(Math.round(hx+7*s),Math.round(hy-2),2,6);ox.fillRect(Math.round(hx+7*s+4),Math.round(hy),2,5)}}
     if(mood==='excite'||mood==='yeah'||mood==='partner'){const n=mood==='partner'?8:mood==='yeah'?5:3;for(let i=0;i<n;i++){const a=i/n*6.283+T*1.5,rr=16*s+Math.sin(T*4+i)*4;const tw=Math.floor(T*8+i)%3;if(tw)star(hx+Math.cos(a)*rr,hy+8*s+Math.sin(a)*rr*.8,1+tw,i%2?'#fff6c0':TC[ZM.tier])}}
+    if(ZM.egg)eggBubble(hx+8*s,hy-4);else{
     const say=mood==='mad'?(ZM.tier<0?'Argh!':'Ugh.'):mood==='smirk'?'Heh.':mood==='excite'?'Yes!':mood==='yeah'?(rt<1.4?'Yeah!':'Woo hoo!'):'PARTNER!!';
-    bubble(say,hx+8*s,hy-4,mood==='partner'||mood==='yeah',mood==='partner'?'#ffe48a':null)}
+    bubble(say,hx+8*s,hy-4,mood==='partner'||mood==='yeah',mood==='partner'?'#ffe48a':null)}}
+  document.body.classList.toggle('eggon',!!(ZM.egg&&react));
+  if(ZM.egg&&react&&W<320)return;
   /* progress plaque */
   const fl=Math.floor(SC.cur+.001),bw=104,bh=ZM.react?56:44;let px=X-14*s-bw-8;if(px<offL+4)px=X+16*s+8;px=Math.max(2,Math.min(W-bw-2,px));const py=Math.max(4,Math.min(H-offB-bh-4,Y-40*s));
   ox.fillStyle='#14142a';ox.fillRect(px-2,py-2,bw+4,bh+4);ox.fillStyle='#f6f1e3';ox.fillRect(px,py,bw,bh);
@@ -617,18 +631,19 @@ const closeUp=(sx,syy,z,k,feetY,onLadder,mx,offL,offB)=>{
   const fr=ZM.to>ZM.from?Math.max(0,Math.min(1,(SC.cur-ZM.from)/(ZM.to-ZM.from))):0;
   ox.fillStyle='#d9d1bb';ox.fillRect(px+6,py+24,bw-12,8);ox.fillStyle=ZM.tier>=0?TC[ZM.tier]:'#ff5a4e';ox.fillRect(px+6,py+24,Math.round((bw-12)*(ZM.tier<0?1:fr)),8);
   pxText(ZM.to>ZM.from?`${Math.floor(ZM.from)}>${Math.floor(ZM.to)}`:'+0',px+6,py+35,8,'#5a5a72');
-  if(ZM.react){const lab=ZM.tier<0?'NO OFFER':TIERS[ZM.tier][0].toUpperCase().replace('SENIOR ASSOCIATE','SR ASSOC');ox.fillStyle=ZM.tier<0?'#ff5a4e':TC[ZM.tier];ox.fillRect(px,py+bh-14,bw,14);pxText(lab,px+bw/2,py+bh-11,8,'#14142a','center')}
+  if(ZM.react){const lab=ZM.egg?'THE ROOF':ZM.tier<0?'NO OFFER':TIERS[ZM.tier][0].toUpperCase().replace('SENIOR ASSOCIATE','SR ASSOC');ox.fillStyle=ZM.egg?EGGC:ZM.tier<0?'#ff5a4e':TC[ZM.tier];ox.fillRect(px,py+bh-14,bw,14);pxText(lab,px+bw/2,py+bh-11,8,'#14142a','center')}
 };
 const sy0f=c=>fy(c);
 const frame=ts=>{
   const dt=Math.min(.05,((ts-SC.last)||16)/1000);SC.last=ts;SC.t+=dt;const T=SC.t,still=RM.matches;
   if(!SC.init||still||SC.cur>SC.target){SC.cur=SC.target;SC.init=true}
   else if(SC.cur<SC.target&&T>=SC.hold){SC.cur=Math.min(SC.target,SC.cur+dt*Math.max(7,(SC.target-SC.cur)*.6));}
+  else if(SC.cur>SC.target){SC.cur=Math.max(SC.target,SC.cur-dt*Math.max(14,(SC.cur-SC.target)*1.4))}
   const moving=SC.cur<SC.target&&T>=SC.hold;
   if(ZM.on){if(S.phase!=='reveal'&&!ZM.out)ZM.out=T;
     if(!ZM.react&&!ZM.out&&T>ZM.t0+.6&&!moving&&SC.cur>=SC.target){ZM.react=T;SC.cheer=T+3;SC.cheerTier=ZM.tier}
-    if(ZM.react&&!ZM.out&&T>ZM.react+3.4)ZM.out=T;
-    const zi=Math.min(1,(T-ZM.t0)/.55),zo=ZM.out?Math.min(1,(T-ZM.out)/.6):0;ZM.k=ease(zi)*(1-ease(zo));ZMAX=W<320?2:4;ZM.z=1+(ZMAX-1)*ZM.k;if(zo>=1){ZM.on=false;ZM.z=1;ZM.k=0}}
+    if(ZM.react&&!ZM.out&&T>ZM.react+(ZM.egg?6:3.4))ZM.out=T;
+    const zi=Math.min(1,(T-ZM.t0)/.55),zo=ZM.out?Math.min(1,(T-ZM.out)/.6):0;ZM.k=ease(zi)*(1-ease(zo));ZMAX=W<320?2:4;ZM.z=1+(ZMAX-1)*ZM.k;if(zo>=1){ZM.on=false;ZM.z=1;ZM.k=0;document.body.classList.remove('eggon')}}
   const r=card.getBoundingClientRect(),desk=innerWidth>=900,vis=!card.hidden;
   const offL=desk&&vis?Math.ceil((r.right+8)/P):0,ib=document.querySelector('#intro:not([hidden]) .ibot'),offB=ib?Math.ceil((innerHeight-ib.getBoundingClientRect().top+16)/P):!desk&&vis?Math.max(0,Math.ceil((innerHeight-r.top)/P)):0;
   TW=Math.max(80,Math.min(168,Math.floor((W-offL)*.36)))&~1;X0=Math.floor((offL+W)/2-TW/2);LX=X0+TW+4;
@@ -732,12 +747,12 @@ const frame=ts=>{
   requestAnimationFrame(frame)};
 requestAnimationFrame(frame);
 
-const drawTower=()=>{const t=total(),nt=Math.min(NF,t/10);
+const drawTower=()=>{const t=total(),eg=S.phase==='reveal'&&S.ans[S.i]&&S.ans[S.i].egg,nt=eg?NF:Math.min(NF,t/10);
   if(nt>SC.target&&SC.init){SC.hold=SC.t+(A.on?1.1:.4);const a=S.ans[S.i];SC.cheerTier=a?a.tier:-1}
-  if(S.phase==='reveal'&&SC.init&&!RM.matches&&ZM.key!==S.seed+':'+S.i){const a=S.ans[S.i];ZM.key=S.seed+':'+S.i;Object.assign(ZM,{on:true,t0:SC.t,tier:a?a.tier:-1,react:0,out:0,from:SC.cur,to:Math.max(SC.cur,nt),k:0})}
+  if(S.phase==='reveal'&&SC.init&&!RM.matches&&ZM.key!==S.seed+':'+S.i){const a=S.ans[S.i];ZM.key=S.seed+':'+S.i;Object.assign(ZM,{on:true,t0:SC.t,egg:!!(a&&a.egg),tier:a?a.tier:-1,react:0,out:0,from:SC.cur,to:Math.max(SC.cur,nt),k:0})}
   SC.target=nt;
   $('score').textContent=t;$('floor').textContent=Math.floor(t/10);
-  $('chips').innerHTML=Array.from({length:7},(_,i)=>{const a=S.ans[i];const bg=a?TC[a.tier]:(a===null?'#ff5a4e':'');return `<span class="${i===S.i&&S.phase!=='done'?'now':''}" style="${bg?'background:'+bg:''}"></span>`}).join('')};
+  $('chips').innerHTML=Array.from({length:7},(_,i)=>{const a=S.ans[i];const bg=a?(a.egg?EGGC:TC[a.tier]):(a===null?'#ff5a4e':'');return `<span class="${i===S.i&&S.phase!=='done'?'now':''}" style="${bg?'background:'+bg:''}"></span>`}).join('')};
 
 
 
@@ -778,7 +793,8 @@ ask(){const {c,L,q}=PQ(S.i);return `<div class="tb"><b>X</b> LADDER.XLS</div>
 <div class="msg" id="msg"></div>
 <div class="ft"><button class="btn">Enter</button><button type="button" class="btn ghost" id="pass">Pass, take no offer</button></div></form>`},
 reveal(){const {c,L,q}=PQ(S.i),a=S.ans[S.i];const pool=c.list.filter(e=>e.tier>=(L?2:3)&&(!L||firstL(e.name)===L)&&(!a||e.name!==a.name));const r=rng(S.seed+S.i);const ex=pool.sort(()=>r()-.5).slice(0,3).map(e=>e.name);
-  const head=a?`<span class="badge" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span><p class="pts">+${TIERS[a.tier][1]}</p><p class="said">You said <q>${esc(a.text)}</q>${norm(a.text)!==norm(a.name)?` · booked as ${esc(a.name)}`:''}</p>${a.ai?`<p class="hint" style="margin:8px 0 0">Not in the answer bank, so the AI partner ruled on it${a.why?': '+esc(a.why):'.'}</p>`:''}`
+  const head=a&&a.egg?`<span class="badge" style="background:${EGGC}">❤ Easter egg</span><p class="pts">+0</p><p class="said">You said <q>${esc(a.text)}</q></p><p class="hint" style="margin:8px 0 0">Off the books: he took the ladder all the way to the roof to tell the whole city. No points, just love.</p>`
+  :a?`<span class="badge" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span><p class="pts">+${TIERS[a.tier][1]}</p><p class="said">You said <q>${esc(a.text)}</q>${norm(a.text)!==norm(a.name)?` · booked as ${esc(a.name)}`:''}</p>${a.ai?`<p class="hint" style="margin:8px 0 0">Not in the answer bank, so the AI partner ruled on it${a.why?': '+esc(a.why):'.'}</p>`:''}`
   :`<span class="badge" style="background:#ff5a4e">No offer</span><p class="pts">+0</p><p class="said">${S.zero==='pass'?'You passed. The recruiter moved on.':'Time’s up. The recruiter moved on.'}</p>`;
   return `<p class="step">Prompt ${S.i+1} of 7 · ${q}</p>${head}
 <p class="missed"><strong>Deep cuts on file:</strong> ${ex.map(esc).join(', ')}</p>
@@ -787,13 +803,13 @@ done(){const t=total(),rk=rank(t);const dl=S.mode==='daily';return `<p class="st
 <div class="final"><h2>${rk}</h2><p class="pts">${t}<span style="font-size:.4em;color:var(--mute)"> / 700</span></p></div>
 <p class="hint">${t>=600?'Equity partner. Your name goes on the letterhead.':t>=450?'One more busy season and you’re up for partner.':t>=300?'Solid. You run the engagement, the partner takes the credit.':t>=150?'You know the basics. Now learn the footnotes.':t>0?'Back to the mailroom. Bring coffee.':'No offer. HR will keep your résumé on file.'}</p>
 <table class="stack"><thead><tr><th>Prompt</th><th>Answer</th><th>Level</th><th>Pts</th></tr></thead><tbody>
-${S.cats.map((ci,i)=>{const a=S.ans[i];return `<tr><td>${PQ(i).q}</td><td>${a?esc(a.name):'—'}</td><td>${a?`<span class="tag" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span>`:'<span class="tag" style="background:#ff5a4e">No offer</span>'}</td><td>${a?TIERS[a.tier][1]:0}</td></tr>`}).join('')}
+${S.cats.map((ci,i)=>{const a=S.ans[i];return `<tr><td>${PQ(i).q}</td><td>${a?esc(a.name):'—'}</td><td>${a&&a.egg?`<span class="tag" style="background:${EGGC}">❤</span>`:a?`<span class="tag" style="background:${TIERS[a.tier][2]}">${TIERS[a.tier][0]}</span>`:'<span class="tag" style="background:#ff5a4e">No offer</span>'}</td><td>${ptsOf(a)}</td></tr>`}).join('')}
 </tbody></table>
 <div class="row"><button class="btn red" id="copy">Copy result</button><button class="btn ghost" id="again">${!UNLIMITED?'Back to the lobby':dl?'Play an unlimited round':'Play again'}</button><span id="copied" class="note" style="margin:0"></span></div>
 <p class="note">Rarity comes from a hand-ranked answer bank. Answers not in the bank are ruled on by ${SITE?'an AI model':'Claude'} using the same scale.</p>${SITE?'<button class="fbl" id="fb" type="button">Suggest an answer or report a ranking</button>':''}`}
 };
 
-const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;if(SITE){const ev=S.ev||(S.ev={}),lv=S.lv||lvl;if(S.phase==='ask'&&!ev.s){ev.s=1;track({t:'start',lv,mode:S.mode})}if(S.phase==='reveal'&&!ev['a'+S.i]){ev['a'+S.i]=1;const a=S.ans[S.i];track({t:'answer',lv,tier:a?a.tier:-1,ai:!!(a&&a.ai)})}if(S.phase==='done'&&!ev.f){ev.f=1;track({t:'finish',lv,mode:S.mode})}}const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;card.classList.toggle('xl',S.phase==='ask');$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
+const render=()=>{if(S.phase==='reveal'||S.phase==='done'){const k=S.seed+':'+S.i+':'+S.phase;if(A.lastRev!==k){A.lastRev=k;if(S.phase==='reveal'){const a=S.ans[S.i];SND.result(a?a.tier:-1,S.zero)}else SND.final(total())}}if(S.phase==='ask'&&!S.end)S.end=Date.now()+SECS*1000;if(SITE){const ev=S.ev||(S.ev={}),lv=S.lv||lvl;if(S.phase==='ask'&&!ev.s){ev.s=1;track({t:'start',lv,mode:S.mode})}if(S.phase==='reveal'&&!ev['a'+S.i]){ev['a'+S.i]=1;const a=S.ans[S.i];if(!(a&&a.egg))track({t:'answer',lv,tier:a?a.tier:-1,ai:!!(a&&a.ai)})}if(S.phase==='done'&&!ev.f){ev.f=1;track({t:'finish',lv,mode:S.mode})}}const isI=S.phase==='intro';document.body.classList.toggle('intro',isI);save();card.hidden=isI;card.classList.toggle('xl',S.phase==='ask');$('intro').hidden=!isI;if(isI)$('intro').innerHTML=screens.intro();else card.innerHTML=screens[S.phase]();drawTower();const inp=$('answer');if(inp)inp.focus({preventScroll:true});};
 const save=()=>{if(S.mode==='daily')store.set(dkey(S.lv||lvl),S)};
 const ask=()=>{S.phase='ask';S.end=Date.now()+SECS*1000;S.zero=null};
 const advance=()=>{if(S.i<6){S.i++;ask()}else{S.phase='done'}save();render()};
@@ -806,6 +822,7 @@ setInterval(tick,100);
 
 const miss=(txt,why)=>{SND.miss();render();tick();$('msg').textContent=`Not on the books: “${txt}”.${why?' '+why:''} Keep going.`};
 card.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const txt=$('answer').value.trim();if(!txt)return;SND.thunk();
+  if(isEgg(txt)){S.ans[S.i]={text:txt,name:'Zoe Leontis',tier:4,egg:true};S.phase='reveal';save();render();return}
   const ci=S.cats[S.i],c=CATS[ci],L=(S.tw||[])[S.i]||'';
   if(L&&firstL(txt)!==L){miss(txt,`It has to start with the letter ${L}.`);return}
   const hit=lookup(c,txt),S0=S;
@@ -849,7 +866,7 @@ card.addEventListener('click',e=>{const id=e.target.id;
   else if(id==='fb')openFb();
   else if(id==='again'){S=fresh();ride();SC.cur=0;render()}
   else if(id==='copy'){const t=total();const sq=['⬜','🟦','🟩','🟪','🟨'];
-    const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?sq[a.tier]:'🟥').join('')}\n${rank(t)} · ${t}/700${SITE?'\naccountillion.com':''}`;
+    const txt=`Accountillion · ${LV[S.lv||lvl][0]}${S.mode==='daily'?' daily · '+dayLabel(S.day):''}\n${S.ans.map(a=>a?(a.egg?'💗':sq[a.tier]):'🟥').join('')}\n${rank(t)} · ${t}/700${SITE?'\naccountillion.com':''}`;
     navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied',()=>$('copied').textContent=txt)}
 });
 const start=d=>{S=d&&d.cats?d:fresh();if(!UNLIMITED&&S.mode==='play'&&S.phase!=='intro')S=fresh();S.lv=LV[S.lv]?S.lv:lvl;if(S.phase==='walk'){if(S.mode==='daily')S.phase='intro';else ask()}
